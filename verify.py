@@ -111,6 +111,33 @@ class ExampleTests(unittest.TestCase):
                             WHERE order_id=1""").fetchone()
         self.assertEqual(wrong, (4, 2400, 600))
 
+    def test_station_roles(self):
+        db, query = self.load('trip-roles')
+        trips = db.execute(query).fetchall()
+        setup = (ROOT / 'trip-roles/example.sql').read_text().split('-- Answer\n')[0]
+        bad = {'pickup_id': (14, 99, 1), 'dropoff_id': (14, 1, 99)}
+        for missing in (None, *bad):
+            with self.subTest(missing=missing):
+                conn = sqlite3.connect(':memory:')
+                self.addCleanup(conn.close)
+                sql = setup
+                if missing:
+                    column = missing + ' INTEGER NOT NULL'
+                    sql = setup.replace(column + ' REFERENCES stations(station_id)', column)
+                conn.executescript(sql)
+                refs = conn.execute('PRAGMA foreign_key_list(trips)')
+                self.assertEqual({(r[3], r[2], r[4]) for r in refs},
+                                 {(k, 'stations', 'station_id') for k in bad if k != missing})
+                self.assertEqual(conn.execute(query).fetchall(), trips)
+                for role, row in bad.items():
+                    if role != missing:
+                        with self.assertRaisesRegex(sqlite3.IntegrityError, 'FOREIGN KEY'):
+                            conn.execute('INSERT INTO trips VALUES (?, ?, ?)', row)
+                if missing:
+                    conn.execute('INSERT INTO trips VALUES (?, ?, ?)', bad[missing])
+                    self.assertEqual(conn.execute('SELECT COUNT(*) FROM trips').fetchone(), (4,))
+                    self.assertEqual(conn.execute(query).fetchall(), trips)
+
     def test_rate_period_data_errors(self):
         db, _ = self.load('subscription-snapshot')
         audit = (ROOT / 'subscription-snapshot/audit.sql').read_text()

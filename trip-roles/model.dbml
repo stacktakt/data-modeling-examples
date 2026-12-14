@@ -1,0 +1,13 @@
+Table stations {
+  station_id int [pk]
+  name varchar [not null]
+}
+
+Table trips {
+  trip_id int [pk]
+  pickup_id int [not null]
+  dropoff_id int [not null]
+}
+
+Ref: trips.pickup_id > stations.station_id
+Ref: trips.dropoff_id > stations.station_id
