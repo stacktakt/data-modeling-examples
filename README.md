@@ -14,6 +14,12 @@ sqlite3 -bail -header -column :memory: < town-business/example.sql
 
 Use SQLite 3.37 or later. The examples run locally without an account.
 
+## Learn and teach with Town Business
+
+- [SQL challenge and schema audit](https://stacktakt.com/examples/sql-challenge/) runs SQLite in the browser. Reconcile order 1042, inspect foreign keys and check a proposed grain.
+- [Classroom exercises](town-business/teaching/README.md) include a lesson plan, expected outputs and a local verifier.
+- [Data Architecture Review skill](skills/data-architecture-review/SKILL.md) helps an assistant review artifacts with reproducible tests.
+
 ## Three smaller exercises
 
 Each exercise starts with a question that a schema alone cannot answer. Start with a DBML diagram, predict the outcome, then check your reasoning against synthetic data in SQLite. No account, warehouse or network access required.
