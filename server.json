@@ -4,11 +4,25 @@
   "title": "StackTakt",
   "description": "Inspect saved database diagrams and propose schema edits for human review in StackTakt.",
   "websiteUrl": "https://stacktakt.com/docs/getting-started/connect-an-ai-agent/",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "remotes": [
     {
       "type": "streamable-http",
       "url": "https://app.stacktakt.com/api/v1/mcp"
     }
-  ]
+  ],
+  "icons": [
+    {
+      "src": "https://stacktakt.com/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "examplesRepository": "https://github.com/stacktakt/data-modeling-examples"
+    }
+  }
 }
