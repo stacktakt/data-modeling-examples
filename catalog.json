@@ -39,6 +39,13 @@
       "result_rows": 8,
       "extra_files": ["audit.sql"],
       "evidence": "Local DBML contract comparison and SQLite checks only."
+    },
+    {
+      "id": "trip-roles",
+      "question": "Can the trip report still look right after losing a foreign key?",
+      "grain": "one row per completed bike trip",
+      "result_rows": 3,
+      "evidence": "Local DBML contract comparison and SQLite checks only."
     }
   ]
 }

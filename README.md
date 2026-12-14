@@ -20,7 +20,7 @@ Use SQLite 3.37 or later. The examples run locally without an account.
 - [Classroom exercises](town-business/teaching/README.md) include a lesson plan, expected outputs and a local verifier.
 - [Data Architecture Review skill](skills/data-architecture-review/SKILL.md) helps an assistant review artifacts with reproducible tests.
 
-## Three smaller exercises
+## Four smaller exercises
 
 Each exercise starts with a question that a schema alone cannot answer. Start with a DBML diagram, predict the outcome, then check your reasoning against synthetic data in SQLite. No account, warehouse or network access required.
 
@@ -29,22 +29,23 @@ Each exercise starts with a question that a schema alone cannot answer. Start wi
 | [Does a returned order still count?](repeat-purchases/README.md) | Distinguish a return from a full refund | Compare two versions of a two-table model |
 | [Why did a join double the bill?](order-fanout/README.md) | Aggregate each child table before joining | Show how a $12 bill becomes $24 or $6 |
 | [Which subscription rate applies at midnight?](subscription-snapshot/README.md) | Use an exclusive end time | Check two snapshots and flag overlaps |
+| [Can a correct trip report hide a missing foreign key?](trip-roles/README.md) | Join stations once per role | Drop each reference and try an invalid trip |
 
 ### Run a smaller exercise
 
-From this directory, use the SQLite command line. Each command creates a new, private database in memory. Substitute any of the three folder names.
+From this directory, use the SQLite command line. Each command creates a new, private database in memory. Substitute any of the four folder names.
 
 ```sh
 sqlite3 -header -csv :memory: < order-fanout/example.sql
 ```
 
-Compare the results with [expected.csv](order-fanout/expected.csv). For a complete check of the reference model and all three exercises, use Python 3.9 or newer linked to SQLite 3.37 or later.
+Compare the results with [expected.csv](order-fanout/expected.csv). For a complete check of the reference model and all four exercises, use Python 3.9 or newer linked to SQLite 3.37 or later.
 
 ```sh
 python3 verify.py
 ```
 
-The [reference tests](town-business/verify.py) check the warehouse refresh, rollback, constraints, audit failures and generated files. The smaller exercises compare all 17 output rows and match each model’s column order, types, primary keys, nullability and foreign keys to SQLite. They also test a duplicate order, a late refund, join multiplication and invalid rate periods. The reader in [verify.py](verify.py) handles only the small DBML subset used here. A passing result does not guarantee import compatibility with every DBML editor.
+The [reference tests](town-business/verify.py) check the warehouse refresh, rollback, constraints, audit failures and generated files. The smaller exercises compare all 20 output rows and match each model’s column order, types, primary keys, nullability and foreign keys to SQLite. They also test a duplicate order, a late refund, join multiplication, invalid rate periods and missing station references. The reader in [verify.py](verify.py) handles only the small DBML subset used here. A passing result does not guarantee import compatibility with every DBML editor.
 
 ## Try an agent review
 
@@ -54,7 +55,7 @@ For assistants, [catalog.json](catalog.json) lists the questions, directories, r
 
 ### Optional DBML parser check
 
-When Node.js and `@dbml/core` are available, run `node check-dbml.cjs` from the root of this kit. Version 10.3.1 parsed all five DBML files during preparation. This checks grammar independently of the SQLite tests. Only the repeat-purchase design change was tested in the product.
+When Node.js and `@dbml/core` are available, run `node check-dbml.cjs` from the root of this kit. This checks grammar independently of the SQLite tests. Only the repeat-purchase design change was tested in the product.
 
 ## Reuse the examples
 
