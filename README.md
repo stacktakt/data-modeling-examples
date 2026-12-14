@@ -1,6 +1,22 @@
 # StackTakt data modeling examples
 
-Three small database designs, each built around a question that a schema alone cannot answer. Start with a DBML diagram, predict the outcome, then check your reasoning against synthetic data in SQLite. No account, warehouse or network access required.
+## [Town Business · One order, two shipments](town-business/README.md)
+
+Order 1042 looks balanced. Both sides of the invoice say $320. The customer paid $160. Follow two payments, two parcels and a returned lamp to see how the join went wrong and why inventory and cash change on different days.
+
+[Explore the interactive model](https://stacktakt.com/examples/town-business/) · [Read the DBML](town-business/model.dbml) · [Run the SQLite script](town-business/example.sql) · [Download the offline kit](https://stacktakt.com/examples/town-business/town-business.zip)
+
+The model connects 25 operational tables to a nine-table warehouse. Trace 42 relationships, reconcile 120 synthetic orders and try breaking the [22 audit rules](town-business/checks.sql). The [data dictionary](town-business/catalog.json) records what each row means. Compare the [nine queries](town-business/queries.sql) with their [expected results](town-business/expected.json).
+
+```sh
+sqlite3 -bail -header -column :memory: < town-business/example.sql
+```
+
+Use SQLite 3.37 or later. The examples run locally without an account.
+
+## Three smaller exercises
+
+Each exercise starts with a question that a schema alone cannot answer. Start with a DBML diagram, predict the outcome, then check your reasoning against synthetic data in SQLite. No account, warehouse or network access required.
 
 | Question | Design choice | Check |
 | --- | --- | --- |
@@ -8,7 +24,7 @@ Three small database designs, each built around a question that a schema alone c
 | [Why did a join double the bill?](order-fanout/README.md) | Aggregate each child table before joining | Show how a $12 bill becomes $24 or $6 |
 | [Which subscription rate applies at midnight?](subscription-snapshot/README.md) | Use an exclusive end time | Check two snapshots and flag overlaps |
 
-## Run a query
+### Run a smaller exercise
 
 From this directory, use the SQLite command line. Each command creates a new, private database in memory. Substitute any of the three folder names.
 
@@ -16,13 +32,13 @@ From this directory, use the SQLite command line. Each command creates a new, pr
 sqlite3 -header -csv :memory: < order-fanout/example.sql
 ```
 
-Compare the results with [expected.csv](order-fanout/expected.csv). For a complete check, use Python 3.9 or newer with its standard SQLite module.
+Compare the results with [expected.csv](order-fanout/expected.csv). For a complete check of the reference model and all three exercises, use Python 3.9 or newer linked to SQLite 3.37 or later.
 
 ```sh
 python3 verify.py
 ```
 
-The checks compare all 17 output rows and match each model’s column order, types, primary keys, nullability and foreign keys to SQLite. They also test a duplicate order, a late refund, join multiplication and invalid rate periods. The reader in [verify.py](verify.py) handles only the small DBML subset used here. A passing result does not guarantee import compatibility with every DBML editor.
+The [reference tests](town-business/verify.py) check the warehouse refresh, rollback, constraints, audit failures and generated files. The smaller exercises compare all 17 output rows and match each model’s column order, types, primary keys, nullability and foreign keys to SQLite. They also test a duplicate order, a late refund, join multiplication and invalid rate periods. The reader in [verify.py](verify.py) handles only the small DBML subset used here. A passing result does not guarantee import compatibility with every DBML editor.
 
 ## Try an agent review
 
@@ -32,7 +48,7 @@ For assistants, [catalog.json](catalog.json) lists the questions, directories, r
 
 ### Optional DBML parser check
 
-When Node.js and `@dbml/core` are available, run `node check-dbml.cjs` from the root of this kit. Version 10.3.1 parsed all four DBML files during preparation. This checks grammar independently of the SQLite tests. Only the repeat-purchase design change was tested in the product.
+When Node.js and `@dbml/core` are available, run `node check-dbml.cjs` from the root of this kit. Version 10.3.1 parsed all five DBML files during preparation. This checks grammar independently of the SQLite tests. Only the repeat-purchase design change was tested in the product.
 
 ## Reuse the examples
 

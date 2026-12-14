@@ -1,0 +1,448 @@
+// Town Business | StackTakt | https://stacktakt.com/examples/town-business/
+// Synthetic wholesale operations and dimensional warehouse. All money in USD cents.
+// See schema.sql for CHECK constraints and checks.sql for batch invariants.
+// Following the original two-table exercise? Use the inline snippet at
+// https://stacktakt.com/docs/getting-started/connect-an-ai-agent/#review-a-proposed-model-edit
+
+// Demand | A buyer with a stable business identifier. Segment changes have their own clock.
+Table customers {
+  customer_id integer [pk]
+  code text [not null]
+  joined_on text [not null]
+  indexes {
+    code [unique]
+  }
+}
+
+// Demand | One effective segment interval per customer. The end date belongs to the next interval.
+Table customer_history {
+  customer_id integer [not null]
+  valid_from text [not null]
+  valid_to text
+  segment text [not null]
+  indexes {
+    (customer_id, valid_from) [pk]
+  }
+}
+
+// Demand | A sales channel. Channel is independent of the warehouse that ships the order.
+Table channels {
+  channel_id integer [pk]
+  name text [not null]
+  indexes {
+    name [unique]
+  }
+}
+
+// Catalog | A reporting category shared by products.
+Table categories {
+  category_id integer [pk]
+  name text [not null]
+  indexes {
+    name [unique]
+  }
+}
+
+// Catalog | A product family. Sellable variants have their own SKU.
+Table products {
+  product_id integer [pk]
+  category_id integer [not null]
+  name text [not null]
+  indexes {
+    name [unique]
+  }
+}
+
+// Catalog | One sellable variant. The SKU code is the external business key.
+Table skus {
+  sku_id integer [pk]
+  product_id integer [not null]
+  code text [not null]
+  finish text [not null]
+  indexes {
+    code [unique]
+    (product_id, finish) [unique]
+  }
+}
+
+// Catalog | One offered price per SKU and half-open date interval. Receipts keep the agreed price.
+Table prices {
+  sku_id integer [not null]
+  valid_from text [not null]
+  valid_to text
+  unit_cents integer [not null]
+  indexes {
+    (sku_id, valid_from) [pk]
+  }
+}
+
+// Supply | A vendor identified independently of its parts.
+Table suppliers {
+  supplier_id integer [pk]
+  name text [not null]
+  indexes {
+    name [unique]
+  }
+}
+
+// Supply | One sourcing option per supplier and SKU. Multiple vendors can supply the same variant.
+Table supplier_skus {
+  supplier_id integer [not null]
+  sku_id integer [not null]
+  vendor_part text [not null]
+  lead_days integer [not null]
+  indexes {
+    (supplier_id, sku_id) [pk]
+    (supplier_id, vendor_part) [unique]
+  }
+}
+
+// Supply | A stocking location. Multiple facilities can fulfill a single order.
+Table facilities {
+  facility_id integer [pk]
+  code text [not null]
+  region text [not null]
+  indexes {
+    code [unique]
+  }
+}
+
+// Supply | A purchase order placed with one vendor.
+Table purchase_orders {
+  po_id integer [pk]
+  supplier_id integer [not null]
+  placed_on text [not null]
+  indexes {
+    (po_id, supplier_id) [unique]
+  }
+}
+
+// Supply | One SKU commitment at an agreed cost. The composite reference prevents vendor swaps.
+Table purchase_lines {
+  po_id integer [not null]
+  line_no integer [not null]
+  supplier_id integer [not null]
+  sku_id integer [not null]
+  qty integer [not null]
+  cost_cents integer [not null]
+  indexes {
+    (po_id, line_no) [pk]
+  }
+}
+
+// Supply | A physical delivery to a facility. A PO can arrive in multiple receipts.
+Table receipts {
+  receipt_id integer [pk]
+  po_id integer [not null]
+  facility_id integer [not null]
+  received_on text [not null]
+  indexes {
+    (receipt_id, po_id) [unique]
+  }
+}
+
+// Supply | Accepted units of a specific PO line in one receipt.
+Table receipt_lines {
+  receipt_id integer [not null]
+  po_id integer [not null]
+  line_no integer [not null]
+  qty integer [not null]
+  indexes {
+    (receipt_id, line_no) [pk]
+  }
+}
+
+// Demand | One order header. Monetary totals come from the lines. Never sum a header across parcels.
+Table orders {
+  order_id integer [pk]
+  customer_id integer [not null]
+  channel_id integer [not null]
+  placed_on text [not null]
+  currency text [not null]
+  external_id text [not null]
+  indexes {
+    (channel_id, external_id) [unique]
+    (customer_id, placed_on)
+  }
+}
+
+// Demand | One purchased line. The price is frozen at checkout and the discount is for the whole line.
+Table order_lines {
+  order_id integer [not null]
+  line_no integer [not null]
+  sku_id integer [not null]
+  qty integer [not null]
+  unit_cents integer [not null]
+  discount_cents integer [not null, default: 0]
+  indexes {
+    (order_id, line_no) [pk]
+  }
+}
+
+// Shipping | A parcel service. Tracking numbers are unique only within a carrier.
+Table carriers {
+  carrier_id integer [pk]
+  name text [not null]
+  indexes {
+    name [unique]
+  }
+}
+
+// Shipping | One parcel departing one facility. The order ID can repeat.
+Table shipments {
+  shipment_id integer [pk]
+  order_id integer [not null]
+  facility_id integer [not null]
+  carrier_id integer [not null]
+  tracking text [not null]
+  shipped_on text [not null]
+  delivered_on text
+  indexes {
+    (carrier_id, tracking) [unique]
+    order_id
+    (shipment_id, order_id) [unique]
+  }
+}
+
+// Shipping | Units of one order line in a parcel. A line can split and a parcel can mix lines.
+Table shipment_lines {
+  shipment_id integer [not null]
+  order_id integer [not null]
+  line_no integer [not null]
+  qty integer [not null]
+  indexes {
+    (shipment_id, order_id, line_no) [pk]
+    (order_id, line_no)
+  }
+}
+
+// Returns | One reason code. A reason alone says nothing about restocking or cash.
+Table return_reasons {
+  reason_id integer [pk]
+  label text [not null]
+  indexes {
+    label [unique]
+  }
+}
+
+// Returns | An authorization against one order. Opening the case moves neither inventory nor money.
+Table return_cases {
+  case_id integer [pk]
+  order_id integer [not null]
+  opened_on text [not null]
+  indexes {
+    (case_id, order_id) [unique]
+  }
+}
+
+// Returns | A return of units from a specific parcel line. Only a received restock puts stock back.
+Table return_lines {
+  return_line_id integer [pk]
+  case_id integer [not null]
+  order_id integer [not null]
+  shipment_id integer [not null]
+  line_no integer [not null]
+  reason_id integer [not null]
+  qty integer [not null]
+  received_on text
+  disposition text [not null]
+  indexes {
+    (return_line_id, order_id) [unique]
+  }
+}
+
+// Cash | A gateway attempt, including declines. The event key makes redelivery detectable.
+Table payments {
+  payment_id integer [pk]
+  order_id integer [not null]
+  gateway_event text [not null]
+  paid_on text [not null]
+  amount_cents integer [not null]
+  status text [not null]
+  indexes {
+    gateway_event [unique]
+    (order_id, status)
+    (payment_id, order_id) [unique]
+  }
+}
+
+// Cash | One posted refund against one capture. Multiple refunds can settle one return.
+Table refunds {
+  refund_id integer [pk]
+  payment_id integer [not null]
+  order_id integer [not null]
+  gateway_event text [not null]
+  posted_on text [not null]
+  amount_cents integer [not null]
+  indexes {
+    gateway_event [unique]
+    payment_id
+    (refund_id, order_id) [unique]
+  }
+}
+
+// Cash | Cents assigned from one refund to one return line. Both must belong to the same order.
+Table refund_allocations {
+  refund_id integer [not null]
+  order_id integer [not null]
+  return_line_id integer [not null]
+  amount_cents integer [not null]
+  indexes {
+    (refund_id, return_line_id) [pk]
+  }
+}
+
+// Warehouse | One UTC date for the reporting window. Dates serve multiple roles across facts.
+Table dim_day {
+  day_key integer [pk]
+  calendar_day text [not null]
+  month_key integer [not null]
+  indexes {
+    calendar_day [unique]
+  }
+}
+
+// Warehouse | One version of a customer. The durable ID repeats, the surrogate key does not.
+Table dim_customer {
+  customer_key integer [pk]
+  customer_id integer [not null]
+  segment text [not null]
+  valid_from text [not null]
+  valid_to text
+  indexes {
+    (customer_id, valid_from) [unique]
+  }
+}
+
+// Warehouse | One SKU with its current product and category. Type 1 restates classification.
+Table dim_sku {
+  sku_key integer [pk]
+  sku_id integer [not null]
+  code text [not null]
+  product text [not null]
+  category text [not null]
+  indexes {
+    code [unique]
+    sku_id [unique]
+  }
+}
+
+// Warehouse | A shipping or receiving location with its current region.
+Table dim_facility {
+  facility_key integer [pk]
+  facility_id integer [not null]
+  code text [not null]
+  region text [not null]
+  indexes {
+    code [unique]
+    facility_id [unique]
+  }
+}
+
+// Warehouse | Order entry channel. Used for attribution at booking.
+Table dim_channel {
+  channel_key integer [pk]
+  channel_id integer [not null]
+  name text [not null]
+  indexes {
+    channel_id [unique]
+  }
+}
+
+// Warehouse | One booked order line valued at checkout. The customer key resolves at order time.
+Table fact_sales {
+  order_id integer [not null]
+  line_no integer [not null]
+  day_key integer [not null]
+  customer_key integer [not null]
+  sku_key integer [not null]
+  channel_key integer [not null]
+  qty integer [not null]
+  booked_cents integer [not null]
+  indexes {
+    (order_id, line_no) [pk]
+    (day_key, customer_key)
+  }
+}
+
+// Warehouse | One shipped order line per parcel. Shipment quantities can be summed across facilities.
+Table fact_fulfillment {
+  shipment_id integer [not null]
+  order_id integer [not null]
+  line_no integer [not null]
+  day_key integer [not null]
+  sku_key integer [not null]
+  facility_key integer [not null]
+  qty integer [not null]
+  indexes {
+    (shipment_id, order_id, line_no) [pk]
+  }
+}
+
+// Warehouse | One posted money event. Captures are positive and refunds negative. No allocation join.
+Table fact_cash {
+  event_type text [not null]
+  event_id integer [not null]
+  order_id integer [not null]
+  day_key integer [not null]
+  customer_key integer [not null]
+  signed_cents integer [not null]
+  indexes {
+    (event_type, event_id) [pk]
+  }
+}
+
+// Warehouse | Closing stock per facility, SKU and day. Add across locations at one date, never across dates.
+Table fact_stock {
+  day_key integer [not null]
+  facility_key integer [not null]
+  sku_key integer [not null]
+  closing_qty integer [not null]
+  indexes {
+    (day_key, facility_key, sku_key) [pk]
+    (sku_key, facility_key, day_key)
+  }
+}
+
+Ref: customer_history.customer_id > customers.customer_id
+Ref: products.category_id > categories.category_id
+Ref: skus.product_id > products.product_id
+Ref: prices.sku_id > skus.sku_id
+Ref: supplier_skus.sku_id > skus.sku_id
+Ref: supplier_skus.supplier_id > suppliers.supplier_id
+Ref: purchase_orders.supplier_id > suppliers.supplier_id
+Ref: purchase_lines.(po_id, supplier_id) > purchase_orders.(po_id, supplier_id)
+Ref: purchase_lines.(supplier_id, sku_id) > supplier_skus.(supplier_id, sku_id)
+Ref: receipts.facility_id > facilities.facility_id
+Ref: receipts.po_id > purchase_orders.po_id
+Ref: receipt_lines.(po_id, line_no) > purchase_lines.(po_id, line_no)
+Ref: receipt_lines.(receipt_id, po_id) > receipts.(receipt_id, po_id)
+Ref: orders.channel_id > channels.channel_id
+Ref: orders.customer_id > customers.customer_id
+Ref: order_lines.order_id > orders.order_id
+Ref: order_lines.sku_id > skus.sku_id
+Ref: shipments.carrier_id > carriers.carrier_id
+Ref: shipments.facility_id > facilities.facility_id
+Ref: shipments.order_id > orders.order_id
+Ref: shipment_lines.(order_id, line_no) > order_lines.(order_id, line_no)
+Ref: shipment_lines.(shipment_id, order_id) > shipments.(shipment_id, order_id)
+Ref: return_cases.order_id > orders.order_id
+Ref: return_lines.(case_id, order_id) > return_cases.(case_id, order_id)
+Ref: return_lines.reason_id > return_reasons.reason_id
+Ref: return_lines.(shipment_id, order_id, line_no) > shipment_lines.(shipment_id, order_id, line_no)
+Ref: payments.order_id > orders.order_id
+Ref: refunds.(payment_id, order_id) > payments.(payment_id, order_id)
+Ref: refund_allocations.(refund_id, order_id) > refunds.(refund_id, order_id)
+Ref: refund_allocations.(return_line_id, order_id) > return_lines.(return_line_id, order_id)
+Ref: fact_sales.channel_key > dim_channel.channel_key
+Ref: fact_sales.customer_key > dim_customer.customer_key
+Ref: fact_sales.day_key > dim_day.day_key
+Ref: fact_sales.sku_key > dim_sku.sku_key
+Ref: fact_fulfillment.day_key > dim_day.day_key
+Ref: fact_fulfillment.facility_key > dim_facility.facility_key
+Ref: fact_fulfillment.sku_key > dim_sku.sku_key
+Ref: fact_cash.customer_key > dim_customer.customer_key
+Ref: fact_cash.day_key > dim_day.day_key
+Ref: fact_stock.day_key > dim_day.day_key
+Ref: fact_stock.facility_key > dim_facility.facility_key
+Ref: fact_stock.sku_key > dim_sku.sku_key

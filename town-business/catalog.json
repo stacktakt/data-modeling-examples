@@ -1,0 +1,2069 @@
+{
+  "title": "Town Business",
+  "version": 1,
+  "license": "MIT",
+  "engine": "SQLite 3.37+",
+  "currency": "USD cents",
+  "as_of": "2026-05-05",
+  "synthetic": true,
+  "reference": "https://stacktakt.com/examples/town-business/",
+  "tables": {
+    "customers": {
+      "domain": "Demand",
+      "grain": "A buyer with a stable business identifier. Segment changes have their own clock.",
+      "columns": [
+        {
+          "name": "customer_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "code",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "joined_on",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "code"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 20
+    },
+    "customer_history": {
+      "domain": "Demand",
+      "grain": "One effective segment interval per customer. The end date belongs to the next interval.",
+      "columns": [
+        {
+          "name": "customer_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "valid_from",
+          "type": "TEXT",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "valid_to",
+          "type": "TEXT",
+          "required": false,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "segment",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "customers",
+          "local": [
+            "customer_id"
+          ],
+          "remote": [
+            "customer_id"
+          ]
+        }
+      ],
+      "indexes": [],
+      "rows": 21
+    },
+    "channels": {
+      "domain": "Demand",
+      "grain": "A sales channel. Channel is independent of the warehouse that ships the order.",
+      "columns": [
+        {
+          "name": "channel_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "name"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 3
+    },
+    "categories": {
+      "domain": "Catalog",
+      "grain": "A reporting category shared by products.",
+      "columns": [
+        {
+          "name": "category_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "name"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 3
+    },
+    "products": {
+      "domain": "Catalog",
+      "grain": "A product family. Sellable variants have their own SKU.",
+      "columns": [
+        {
+          "name": "product_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "category_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "categories",
+          "local": [
+            "category_id"
+          ],
+          "remote": [
+            "category_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "name"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 4
+    },
+    "skus": {
+      "domain": "Catalog",
+      "grain": "One sellable variant. The SKU code is the external business key.",
+      "columns": [
+        {
+          "name": "sku_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "product_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "code",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "finish",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "products",
+          "local": [
+            "product_id"
+          ],
+          "remote": [
+            "product_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "code"
+          ],
+          "unique": true
+        },
+        {
+          "columns": [
+            "product_id",
+            "finish"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 8
+    },
+    "prices": {
+      "domain": "Catalog",
+      "grain": "One offered price per SKU and half-open date interval. Receipts keep the agreed price.",
+      "columns": [
+        {
+          "name": "sku_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "valid_from",
+          "type": "TEXT",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "valid_to",
+          "type": "TEXT",
+          "required": false,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "unit_cents",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "skus",
+          "local": [
+            "sku_id"
+          ],
+          "remote": [
+            "sku_id"
+          ]
+        }
+      ],
+      "indexes": [],
+      "rows": 9
+    },
+    "suppliers": {
+      "domain": "Supply",
+      "grain": "A vendor identified independently of its parts.",
+      "columns": [
+        {
+          "name": "supplier_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "name"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 2
+    },
+    "supplier_skus": {
+      "domain": "Supply",
+      "grain": "One sourcing option per supplier and SKU. Multiple vendors can supply the same variant.",
+      "columns": [
+        {
+          "name": "supplier_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "sku_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "vendor_part",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "lead_days",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "skus",
+          "local": [
+            "sku_id"
+          ],
+          "remote": [
+            "sku_id"
+          ]
+        },
+        {
+          "to": "suppliers",
+          "local": [
+            "supplier_id"
+          ],
+          "remote": [
+            "supplier_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "supplier_id",
+            "vendor_part"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 16
+    },
+    "facilities": {
+      "domain": "Supply",
+      "grain": "A stocking location. Multiple facilities can fulfill a single order.",
+      "columns": [
+        {
+          "name": "facility_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "code",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "region",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "code"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 2
+    },
+    "purchase_orders": {
+      "domain": "Supply",
+      "grain": "A purchase order placed with one vendor.",
+      "columns": [
+        {
+          "name": "po_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "supplier_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "placed_on",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "suppliers",
+          "local": [
+            "supplier_id"
+          ],
+          "remote": [
+            "supplier_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "po_id",
+            "supplier_id"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 2
+    },
+    "purchase_lines": {
+      "domain": "Supply",
+      "grain": "One SKU commitment at an agreed cost. The composite reference prevents vendor swaps.",
+      "columns": [
+        {
+          "name": "po_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "supplier_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "sku_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "qty",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "cost_cents",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "purchase_orders",
+          "local": [
+            "po_id",
+            "supplier_id"
+          ],
+          "remote": [
+            "po_id",
+            "supplier_id"
+          ]
+        },
+        {
+          "to": "supplier_skus",
+          "local": [
+            "supplier_id",
+            "sku_id"
+          ],
+          "remote": [
+            "supplier_id",
+            "sku_id"
+          ]
+        }
+      ],
+      "indexes": [],
+      "rows": 16
+    },
+    "receipts": {
+      "domain": "Supply",
+      "grain": "A physical delivery to a facility. A PO can arrive in multiple receipts.",
+      "columns": [
+        {
+          "name": "receipt_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "po_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "facility_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "received_on",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "facilities",
+          "local": [
+            "facility_id"
+          ],
+          "remote": [
+            "facility_id"
+          ]
+        },
+        {
+          "to": "purchase_orders",
+          "local": [
+            "po_id"
+          ],
+          "remote": [
+            "po_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "receipt_id",
+            "po_id"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 3
+    },
+    "receipt_lines": {
+      "domain": "Supply",
+      "grain": "Accepted units of a specific PO line in one receipt.",
+      "columns": [
+        {
+          "name": "receipt_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "po_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "qty",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "purchase_lines",
+          "local": [
+            "po_id",
+            "line_no"
+          ],
+          "remote": [
+            "po_id",
+            "line_no"
+          ]
+        },
+        {
+          "to": "receipts",
+          "local": [
+            "receipt_id",
+            "po_id"
+          ],
+          "remote": [
+            "receipt_id",
+            "po_id"
+          ]
+        }
+      ],
+      "indexes": [],
+      "rows": 24
+    },
+    "orders": {
+      "domain": "Demand",
+      "grain": "One order header. Monetary totals come from the lines. Never sum a header across parcels.",
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "customer_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "channel_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "placed_on",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "currency",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "external_id",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "channels",
+          "local": [
+            "channel_id"
+          ],
+          "remote": [
+            "channel_id"
+          ]
+        },
+        {
+          "to": "customers",
+          "local": [
+            "customer_id"
+          ],
+          "remote": [
+            "customer_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "channel_id",
+            "external_id"
+          ],
+          "unique": true
+        },
+        {
+          "columns": [
+            "customer_id",
+            "placed_on"
+          ],
+          "unique": false
+        }
+      ],
+      "rows": 120
+    },
+    "order_lines": {
+      "domain": "Demand",
+      "grain": "One purchased line. The price is frozen at checkout and the discount is for the whole line.",
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "sku_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "qty",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "unit_cents",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "discount_cents",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": "0"
+        }
+      ],
+      "refs": [
+        {
+          "to": "orders",
+          "local": [
+            "order_id"
+          ],
+          "remote": [
+            "order_id"
+          ]
+        },
+        {
+          "to": "skus",
+          "local": [
+            "sku_id"
+          ],
+          "remote": [
+            "sku_id"
+          ]
+        }
+      ],
+      "indexes": [],
+      "rows": 161
+    },
+    "carriers": {
+      "domain": "Shipping",
+      "grain": "A parcel service. Tracking numbers are unique only within a carrier.",
+      "columns": [
+        {
+          "name": "carrier_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "name"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 2
+    },
+    "shipments": {
+      "domain": "Shipping",
+      "grain": "One parcel departing one facility. The order ID can repeat.",
+      "columns": [
+        {
+          "name": "shipment_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "facility_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "carrier_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "tracking",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "shipped_on",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "delivered_on",
+          "type": "TEXT",
+          "required": false,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "carriers",
+          "local": [
+            "carrier_id"
+          ],
+          "remote": [
+            "carrier_id"
+          ]
+        },
+        {
+          "to": "facilities",
+          "local": [
+            "facility_id"
+          ],
+          "remote": [
+            "facility_id"
+          ]
+        },
+        {
+          "to": "orders",
+          "local": [
+            "order_id"
+          ],
+          "remote": [
+            "order_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "carrier_id",
+            "tracking"
+          ],
+          "unique": true
+        },
+        {
+          "columns": [
+            "order_id"
+          ],
+          "unique": false
+        },
+        {
+          "columns": [
+            "shipment_id",
+            "order_id"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 121
+    },
+    "shipment_lines": {
+      "domain": "Shipping",
+      "grain": "Units of one order line in a parcel. A line can split and a parcel can mix lines.",
+      "columns": [
+        {
+          "name": "shipment_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "required": true,
+          "key": 3,
+          "default": null
+        },
+        {
+          "name": "qty",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "order_lines",
+          "local": [
+            "order_id",
+            "line_no"
+          ],
+          "remote": [
+            "order_id",
+            "line_no"
+          ]
+        },
+        {
+          "to": "shipments",
+          "local": [
+            "shipment_id",
+            "order_id"
+          ],
+          "remote": [
+            "shipment_id",
+            "order_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "order_id",
+            "line_no"
+          ],
+          "unique": false
+        }
+      ],
+      "rows": 162
+    },
+    "return_reasons": {
+      "domain": "Returns",
+      "grain": "One reason code. A reason alone says nothing about restocking or cash.",
+      "columns": [
+        {
+          "name": "reason_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "label",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "label"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 2
+    },
+    "return_cases": {
+      "domain": "Returns",
+      "grain": "An authorization against one order. Opening the case moves neither inventory nor money.",
+      "columns": [
+        {
+          "name": "case_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "opened_on",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "orders",
+          "local": [
+            "order_id"
+          ],
+          "remote": [
+            "order_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "case_id",
+            "order_id"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 4
+    },
+    "return_lines": {
+      "domain": "Returns",
+      "grain": "A return of units from a specific parcel line. Only a received restock puts stock back.",
+      "columns": [
+        {
+          "name": "return_line_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "case_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "shipment_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "reason_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "qty",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "received_on",
+          "type": "TEXT",
+          "required": false,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "disposition",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "return_cases",
+          "local": [
+            "case_id",
+            "order_id"
+          ],
+          "remote": [
+            "case_id",
+            "order_id"
+          ]
+        },
+        {
+          "to": "return_reasons",
+          "local": [
+            "reason_id"
+          ],
+          "remote": [
+            "reason_id"
+          ]
+        },
+        {
+          "to": "shipment_lines",
+          "local": [
+            "shipment_id",
+            "order_id",
+            "line_no"
+          ],
+          "remote": [
+            "shipment_id",
+            "order_id",
+            "line_no"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "return_line_id",
+            "order_id"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 5
+    },
+    "payments": {
+      "domain": "Cash",
+      "grain": "A gateway attempt, including declines. The event key makes redelivery detectable.",
+      "columns": [
+        {
+          "name": "payment_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "gateway_event",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "paid_on",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "amount_cents",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "orders",
+          "local": [
+            "order_id"
+          ],
+          "remote": [
+            "order_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "gateway_event"
+          ],
+          "unique": true
+        },
+        {
+          "columns": [
+            "order_id",
+            "status"
+          ],
+          "unique": false
+        },
+        {
+          "columns": [
+            "payment_id",
+            "order_id"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 122
+    },
+    "refunds": {
+      "domain": "Cash",
+      "grain": "One posted refund against one capture. Multiple refunds can settle one return.",
+      "columns": [
+        {
+          "name": "refund_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "payment_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "gateway_event",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "posted_on",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "amount_cents",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "payments",
+          "local": [
+            "payment_id",
+            "order_id"
+          ],
+          "remote": [
+            "payment_id",
+            "order_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "gateway_event"
+          ],
+          "unique": true
+        },
+        {
+          "columns": [
+            "payment_id"
+          ],
+          "unique": false
+        },
+        {
+          "columns": [
+            "refund_id",
+            "order_id"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 4
+    },
+    "refund_allocations": {
+      "domain": "Cash",
+      "grain": "Cents assigned from one refund to one return line. Both must belong to the same order.",
+      "columns": [
+        {
+          "name": "refund_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "return_line_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "amount_cents",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "refunds",
+          "local": [
+            "refund_id",
+            "order_id"
+          ],
+          "remote": [
+            "refund_id",
+            "order_id"
+          ]
+        },
+        {
+          "to": "return_lines",
+          "local": [
+            "return_line_id",
+            "order_id"
+          ],
+          "remote": [
+            "return_line_id",
+            "order_id"
+          ]
+        }
+      ],
+      "indexes": [],
+      "rows": 5
+    },
+    "dim_day": {
+      "domain": "Warehouse",
+      "grain": "One UTC date for the reporting window. Dates serve multiple roles across facts.",
+      "columns": [
+        {
+          "name": "day_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "calendar_day",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "month_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "calendar_day"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 129
+    },
+    "dim_customer": {
+      "domain": "Warehouse",
+      "grain": "One version of a customer. The durable ID repeats, the surrogate key does not.",
+      "columns": [
+        {
+          "name": "customer_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "customer_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "segment",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "valid_from",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "valid_to",
+          "type": "TEXT",
+          "required": false,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "customer_id",
+            "valid_from"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 21
+    },
+    "dim_sku": {
+      "domain": "Warehouse",
+      "grain": "One SKU with its current product and category. Type 1 restates classification.",
+      "columns": [
+        {
+          "name": "sku_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "sku_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "code",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "product",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "category",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "code"
+          ],
+          "unique": true
+        },
+        {
+          "columns": [
+            "sku_id"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 8
+    },
+    "dim_facility": {
+      "domain": "Warehouse",
+      "grain": "A shipping or receiving location with its current region.",
+      "columns": [
+        {
+          "name": "facility_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "facility_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "code",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "region",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "code"
+          ],
+          "unique": true
+        },
+        {
+          "columns": [
+            "facility_id"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 2
+    },
+    "dim_channel": {
+      "domain": "Warehouse",
+      "grain": "Order entry channel. Used for attribution at booking.",
+      "columns": [
+        {
+          "name": "channel_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "channel_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [],
+      "indexes": [
+        {
+          "columns": [
+            "channel_id"
+          ],
+          "unique": true
+        }
+      ],
+      "rows": 3
+    },
+    "fact_sales": {
+      "domain": "Warehouse",
+      "grain": "One booked order line valued at checkout. The customer key resolves at order time.",
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "day_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "customer_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "sku_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "channel_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "qty",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "booked_cents",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "dim_channel",
+          "local": [
+            "channel_key"
+          ],
+          "remote": [
+            "channel_key"
+          ]
+        },
+        {
+          "to": "dim_customer",
+          "local": [
+            "customer_key"
+          ],
+          "remote": [
+            "customer_key"
+          ]
+        },
+        {
+          "to": "dim_day",
+          "local": [
+            "day_key"
+          ],
+          "remote": [
+            "day_key"
+          ]
+        },
+        {
+          "to": "dim_sku",
+          "local": [
+            "sku_key"
+          ],
+          "remote": [
+            "sku_key"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "day_key",
+            "customer_key"
+          ],
+          "unique": false
+        }
+      ],
+      "rows": 161
+    },
+    "fact_fulfillment": {
+      "domain": "Warehouse",
+      "grain": "One shipped order line per parcel. Shipment quantities can be summed across facilities.",
+      "columns": [
+        {
+          "name": "shipment_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "required": true,
+          "key": 3,
+          "default": null
+        },
+        {
+          "name": "day_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "sku_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "facility_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "qty",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "dim_day",
+          "local": [
+            "day_key"
+          ],
+          "remote": [
+            "day_key"
+          ]
+        },
+        {
+          "to": "dim_facility",
+          "local": [
+            "facility_key"
+          ],
+          "remote": [
+            "facility_key"
+          ]
+        },
+        {
+          "to": "dim_sku",
+          "local": [
+            "sku_key"
+          ],
+          "remote": [
+            "sku_key"
+          ]
+        }
+      ],
+      "indexes": [],
+      "rows": 162
+    },
+    "fact_cash": {
+      "domain": "Warehouse",
+      "grain": "One posted money event. Captures are positive and refunds negative. No allocation join.",
+      "columns": [
+        {
+          "name": "event_type",
+          "type": "TEXT",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "event_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "day_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "customer_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        },
+        {
+          "name": "signed_cents",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "dim_customer",
+          "local": [
+            "customer_key"
+          ],
+          "remote": [
+            "customer_key"
+          ]
+        },
+        {
+          "to": "dim_day",
+          "local": [
+            "day_key"
+          ],
+          "remote": [
+            "day_key"
+          ]
+        }
+      ],
+      "indexes": [],
+      "rows": 125
+    },
+    "fact_stock": {
+      "domain": "Warehouse",
+      "grain": "Closing stock per facility, SKU and day. Add across locations at one date, never across dates.",
+      "columns": [
+        {
+          "name": "day_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 1,
+          "default": null
+        },
+        {
+          "name": "facility_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 2,
+          "default": null
+        },
+        {
+          "name": "sku_key",
+          "type": "INTEGER",
+          "required": true,
+          "key": 3,
+          "default": null
+        },
+        {
+          "name": "closing_qty",
+          "type": "INTEGER",
+          "required": true,
+          "key": 0,
+          "default": null
+        }
+      ],
+      "refs": [
+        {
+          "to": "dim_day",
+          "local": [
+            "day_key"
+          ],
+          "remote": [
+            "day_key"
+          ]
+        },
+        {
+          "to": "dim_facility",
+          "local": [
+            "facility_key"
+          ],
+          "remote": [
+            "facility_key"
+          ]
+        },
+        {
+          "to": "dim_sku",
+          "local": [
+            "sku_key"
+          ],
+          "remote": [
+            "sku_key"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "sku_key",
+            "facility_key",
+            "day_key"
+          ],
+          "unique": false
+        }
+      ],
+      "rows": 2064
+    }
+  },
+  "relationships": 42,
+  "lineage": {
+    "fact_sales": [
+      "orders",
+      "order_lines",
+      "customer_history",
+      "skus",
+      "channels"
+    ],
+    "fact_cash": [
+      "orders",
+      "payments",
+      "refunds",
+      "customer_history"
+    ],
+    "fact_fulfillment": [
+      "shipments",
+      "shipment_lines",
+      "order_lines",
+      "facilities"
+    ],
+    "fact_stock": [
+      "receipt_lines",
+      "purchase_lines",
+      "receipts",
+      "shipments",
+      "shipment_lines",
+      "return_lines",
+      "order_lines"
+    ]
+  }
+}

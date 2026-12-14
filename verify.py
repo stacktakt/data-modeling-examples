@@ -4,11 +4,15 @@ import hashlib
 import json
 import re
 import sqlite3
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-CASES = json.loads((ROOT / 'catalog.json').read_text())['examples']
+CATALOG = json.loads((ROOT / 'catalog.json').read_text())
+CASES = CATALOG['examples']
+REFERENCE = CATALOG['reference_architecture']
 
 
 def contract(path):
@@ -50,8 +54,17 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
         return db, answer
 
+    def test_reference_architecture(self):
+        for key in ('model', 'dictionary', 'sql', 'results'):
+            self.assertTrue((ROOT / REFERENCE[key]).is_file())
+        model = json.loads((ROOT / REFERENCE['dictionary']).read_text())
+        self.assertEqual(len(model['tables']), REFERENCE['tables'])
+        self.assertEqual(model['relationships'], REFERENCE['relationships'])
+        subprocess.run([sys.executable, '-B', 'verify.py'],
+                       cwd=ROOT / 'town-business', check=True)
+
     def test_model_matches_sql_and_expected_rows(self):
-        self.assertEqual(set(x['id'] for x in CASES),
+        self.assertEqual({x['id'] for x in CASES} | {REFERENCE['id']},
                          {p.parent.name for p in ROOT.glob('*/example.sql')})
         for case in CASES:
             name = case['id']
