@@ -1,0 +1,11 @@
+Table customers {
+  customer_id int [pk]
+}
+
+Table orders {
+  order_id int [pk]
+  customer_id int [not null]
+  ordered_at timestamp [not null]
+}
+
+Ref: orders.customer_id > customers.customer_id

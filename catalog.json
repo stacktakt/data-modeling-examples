@@ -1,0 +1,32 @@
+{
+  "name": "StackTakt data modeling examples",
+  "format": 1,
+  "guide": "https://stacktakt.com/docs/getting-started/connect-an-ai-agent/",
+  "execution": "Use a new in-memory SQLite database per example. No credentials needed.",
+  "files_per_directory": ["README.md", "model.dbml", "example.sql", "expected.csv"],
+  "examples": [
+    {
+      "id": "repeat-purchases",
+      "question": "Does a returned order still count toward repeat purchases?",
+      "grain": "one row per customer, including customers with no qualifying orders",
+      "result_rows": 5,
+      "extra_files": ["before.dbml"],
+      "evidence": "Existing-model edit observed in StackTakt with Claude on 2026-12-13. The SQL and compact result model are local illustrations."
+    },
+    {
+      "id": "order-fanout",
+      "question": "Why does joining lines to payments double revenue?",
+      "grain": "one balance per order",
+      "result_rows": 4,
+      "evidence": "Local DBML contract comparison and SQLite checks only."
+    },
+    {
+      "id": "subscription-snapshot",
+      "question": "How can a rate change at midnight avoid double counting?",
+      "grain": "one row per account per snapshot instant",
+      "result_rows": 8,
+      "extra_files": ["audit.sql"],
+      "evidence": "Local DBML contract comparison and SQLite checks only."
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+order_id,billed_cents,paid_cents,balance_cents
+1,1200,1200,0
+2,1200,300,900
+3,1000,0,1000
+4,700,750,-50

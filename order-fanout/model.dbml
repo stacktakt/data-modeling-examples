@@ -1,0 +1,20 @@
+Table orders {
+  order_id int [pk]
+  ordered_at timestamp [not null]
+}
+
+Table order_lines {
+  line_id int [pk]
+  order_id int [not null]
+  amount_cents int [not null]
+}
+
+Table payments {
+  payment_id int [pk]
+  order_id int [not null]
+  amount_cents int [not null]
+  status varchar [not null]
+}
+
+Ref: order_lines.order_id > orders.order_id
+Ref: payments.order_id > orders.order_id
