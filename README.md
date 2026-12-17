@@ -47,6 +47,10 @@ python3 verify.py
 
 The [reference tests](town-business/verify.py) check the warehouse refresh, rollback, constraints, audit failures and generated files. The smaller exercises compare all 20 output rows and match each model’s column order, types, primary keys, nullability and foreign keys to SQLite. They also test a duplicate order, a late refund, join multiplication, invalid rate periods and missing station references. The reader in [verify.py](verify.py) handles only the small DBML subset used here. A passing result does not guarantee import compatibility with every DBML editor.
 
+## Save a two-table model
+
+[Start free in StackTakt](https://app.stacktakt.com/login?intent=signup&utm_source=github&utm_campaign=dbml), create a blank data model and paste [the customers and orders DBML](repeat-purchases/before.dbml) into DBML view. Save it and check that `orders.customer_id` points to `customers.customer_id`.
+
 ## Try an agent review
 
 Open the [existing-model walkthrough](repeat-purchases/README.md#review-the-edit-in-stacktakt) or the [StackTakt connection guide](https://stacktakt.com/docs/getting-started/connect-an-ai-agent/). Agent access is in preview. A saved design describes structure. The local queries demonstrate business rules separately.
@@ -62,3 +66,5 @@ When Node.js and `@dbml/core` are available, run `node check-dbml.cjs` from the 
 Use the [MIT-licensed files](LICENSE) in this repository in a lesson, test or project. Keep the copyright and permission notice with your copy. The license covers the files in this repository only.
 
 Browse the [hosted lessons](https://stacktakt.com/docs/getting-started/data-modeling-examples/) or read the [guide to the remote MCP server](https://stacktakt.com/docs/getting-started/connect-an-ai-agent/). The [registry metadata](server.json) describes the hosted service. The service requires separate authorization. No credentials or network connection are needed to run the examples.
+
+For more worked examples and warehouse launch updates, [follow StackTakt on LinkedIn](https://www.linkedin.com/company/stacktakt/).
